@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de cambio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="band">
+    <div class="frame top">
+      <p class="eyebrow">Panel de cambio</p>
+      <div class="top-row">
+        <div id="switch" class="switch" role="group" aria-label="Territorio"></div>
+        <div class="actions">
+          <button type="button" id="play">Reproducir</button>
+          <button type="button" id="last-clear">Último día claro</button>
+        </div>
+      </div>
+      <p id="lead" class="lead"></p>
+    </div>
+    <div class="frame stage">
+      <div id="scene" class="scene"></div>
+      <aside id="reading" class="reading" aria-live="polite"></aside>
+    </div>
+    <div class="frame film-wrap">
+      <div id="film" class="film" role="group" aria-label="Imágenes del archivo"></div>
+      <p id="legend" class="legend"></p>
+      <p id="warning" class="warning"></p>
+    </div>
+  </header>
+  <nav id="stations" class="frame stations" aria-label="Situación"></nav>
+  <script src="datos.js"></script>
+  <script src="fuentes.js"></script>
+  <script src="pagina.js"></script>
+</body>
+</html>
