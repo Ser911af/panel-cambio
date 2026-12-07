@@ -588,7 +588,11 @@ function play() {
     renderActions();
     return;
   }
-  const atEnd = state.dayIndex >= state.pack.history.length - 1;
+  // "Al final" = no queda ninguna foto utilizable después de la actual (las descartadas no cuentan).
+  const history = state.pack.history;
+  let ahead = state.dayIndex + 1;
+  while (ahead < history.length && history[ahead].failed) ahead += 1;
+  const atEnd = ahead >= history.length;
   state.playAt = atEnd ? -1 : state.dayIndex;
   state.linked = !atEnd;
   state.playing = true;
