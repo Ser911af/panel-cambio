@@ -170,7 +170,19 @@ function fillSceneImage(image, caption, frame, territory, label) {
   const alt = (label ? label + ". " : "") + territory.name + ", " + formatLong(frame.date) + ". " + satellite + ", recorte alrededor del punto.";
   if (image.getAttribute("src") !== frame.preview) image.src = frame.preview;
   image.alt = alt;
-  caption.textContent = (label ? label + " · " : "") + satellite + " · " + formatLong(frame.date);
+  caption.replaceChildren(
+    el("span", { class: "dot" + (frame.source === "sentinel" ? " sentinel" : ""), "aria-hidden": "true" }),
+    (label ? label + " · " : "") + satellite + " · " + formatLong(frame.date)
+  );
+  const holder = image.parentElement;
+  if (holder) {
+    let year = holder.querySelector(":scope > .scene-year");
+    if (!year) {
+      year = el("p", { class: "scene-year", "aria-hidden": "true" });
+      holder.append(year);
+    }
+    year.textContent = frame.date.slice(0, 4);
+  }
 }
 
 function renderPair(host, territory, before, after) {
@@ -285,6 +297,65 @@ function renderReading() {
   );
 }
 
+// Inicio de Landsat 8 operativo: fin del tramo en que solo Landsat 7 (con falla) fotografiaba seguido.
+const SLC_GAP = ["2003-05-31", "2013-04-11"];
+
+function dayValue(key) {
+  const parts = key.split("-").map(Number);
+  return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+}
+
+function filmScale(history) {
+  const start = Date.UTC(Number(history[0].date.slice(0, 4)), 0, 1);
+  const end = Date.UTC(Number(history[history.length - 1].date.slice(0, 4)) + 1, 0, 1);
+  return function (key) {
+    return Math.min(100, Math.max(0, ((dayValue(key) - start) / (end - start)) * 100));
+  };
+}
+
+function nearestIndex(history, fraction) {
+  const start = Date.UTC(Number(history[0].date.slice(0, 4)), 0, 1);
+  const end = Date.UTC(Number(history[history.length - 1].date.slice(0, 4)) + 1, 0, 1);
+  const target = start + fraction * (end - start);
+  let best = 0;
+  let bestGap = Infinity;
+  history.forEach(function (frame, index) {
+    if (frame.failed) return;
+    const gap = Math.abs(dayValue(frame.date) - target);
+    if (gap < bestGap) {
+      bestGap = gap;
+      best = index;
+    }
+  });
+  return best;
+}
+
+function syncFilm() {
+  const history = state.pack && state.pack.history;
+  const frame = currentFrame();
+  if (!history || !frame) return;
+  const scale = filmScale(history);
+  const cursor = document.querySelector("#film .cursor");
+  if (cursor) cursor.style.left = scale(frame.date) + "%";
+  const scrub = document.querySelector("#film .scrub");
+  if (scrub) {
+    scrub.value = String(state.dayIndex);
+    scrub.setAttribute("aria-valuetext", (frame.satellite || "Sentinel-2") + ", " + formatLong(frame.date));
+  }
+  document.querySelectorAll("#film .tick").forEach(function (tick) {
+    const item = history[Number(tick.dataset.i)];
+    tick.classList.toggle("failed", Boolean(item && item.failed));
+  });
+}
+
+function jumpTo(index) {
+  stopPlay();
+  state.note = "";
+  reveal(index).then(function (ok) {
+    if (!ok) syncFilm();
+  });
+}
+
 function renderFilm() {
   const host = document.getElementById("film");
   const legend = document.getElementById("legend");
@@ -294,27 +365,74 @@ function renderFilm() {
     legend.textContent = "";
     return;
   }
+  const scale = filmScale(history);
+  const ticks = el("div", { class: "ticks", "aria-hidden": "true" });
+  const firstYear = Number(history[0].date.slice(0, 4));
+  const lastYear = Number(history[history.length - 1].date.slice(0, 4));
+  if (SLC_GAP[1] > history[0].date && SLC_GAP[0] < history[history.length - 1].date) {
+    const left = scale(SLC_GAP[0]);
+    const band = el("div", { class: "gap-band", style: "left:" + left + "%;width:" + (scale(SLC_GAP[1]) - left) + "%" }, [
+      el("span", null, ["Landsat 7 con falla · pocas fotos"])
+    ]);
+    ticks.append(band);
+  }
   history.forEach(function (frame, index) {
-    const button = el("button", {
-      type: "button",
-      class: "day clear" + (index === state.dayIndex ? " active" : ""),
-      "aria-label": (frame.satellite || "Sentinel-2") + ", " + formatLong(frame.date) + ". Nube " + amount(frame.cloud) + " %"
-    });
-    if (index === state.dayIndex) button.setAttribute("aria-current", "date");
-    const height = Math.max(22, Math.round(((CLEAR_MAX_CLOUD - frame.cloud) / CLEAR_MAX_CLOUD) * 100));
-    button.append(el("i", { style: "height:" + height + "%" }));
-    button.addEventListener("click", function () {
-      stopPlay();
-      state.note = "";
-      reveal(index);
-    });
-    host.append(button);
+    const height = Math.max(30, Math.round(((CLEAR_MAX_CLOUD - frame.cloud) / CLEAR_MAX_CLOUD) * 100));
+    ticks.append(el("i", {
+      class: "tick" + (frame.source === "sentinel" ? " sentinel" : "") + (frame.failed ? " failed" : ""),
+      style: "left:" + scale(frame.date) + "%;height:" + height + "%",
+      "data-i": String(index)
+    }));
   });
+  ticks.append(el("span", { class: "cursor" }));
+  const years = el("div", { class: "years", "aria-hidden": "true" });
+  const step = lastYear - firstYear > 20 ? 5 : 2;
+  for (let year = Math.ceil(firstYear / step) * step; year <= lastYear; year += step) {
+    years.append(el("span", { style: "left:" + scale(year + "-01-01") + "%" }, [String(year)]));
+  }
+  const scrub = el("input", {
+    type: "range",
+    class: "scrub",
+    min: "0",
+    max: String(history.length - 1),
+    step: "1",
+    value: String(state.dayIndex),
+    "aria-label": "Foto del archivo"
+  });
+  scrub.addEventListener("input", function () {
+    jumpTo(Number(scrub.value));
+  });
+  host.append(ticks, years, scrub);
+
+  // Con el ratón o el dedo se elige por fecha (posición real en la línea), no por número de foto.
+  function fractionAt(event) {
+    const rect = ticks.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  }
+  let dragging = false;
+  host.onpointerdown = function (event) {
+    dragging = true;
+    host.setPointerCapture(event.pointerId);
+    event.preventDefault();
+    const cursor = host.querySelector(".cursor");
+    cursor.style.left = fractionAt(event) * 100 + "%";
+  };
+  host.onpointermove = function (event) {
+    if (!dragging) return;
+    host.querySelector(".cursor").style.left = fractionAt(event) * 100 + "%";
+  };
+  host.onpointerup = function (event) {
+    if (!dragging) return;
+    dragging = false;
+    jumpTo(nearestIndex(history, fractionAt(event)));
+  };
+
   const first = history[0];
   const last = history[history.length - 1];
-  legend.textContent = history.length + " imágenes entre el "
+  legend.textContent = history.length + " fotos entre el "
     + formatLong(first.date) + " y el " + formatLong(last.date)
-    + ". Sentinel-2 cuando hay foto de 10 m; Landsat en los demás días. Landsat 7 desde junio de 2003 no entra: una falla del satélite deja franjas vacías en sus fotos, por eso hay años con pocas imágenes. Todas las fotos usan el mismo encuadre.";
+    + ". Sentinel-2 ocupa el día cuando hay foto de 10 m; Landsat, los demás. Landsat 7 desde junio de 2003 no entra: una falla del satélite deja franjas vacías en sus fotos, por eso de 2003 a 2013 hay pocas imágenes. Todas usan el mismo encuadre.";
+  syncFilm();
 }
 
 function renderStations() {
@@ -361,12 +479,7 @@ function paintDay() {
   renderScene();
   if (!state.playing) renderReading();
   renderActions();
-  document.querySelectorAll("#film button").forEach(function (button, index) {
-    const active = index === state.dayIndex;
-    button.classList.toggle("active", active);
-    if (active) button.setAttribute("aria-current", "date");
-    else button.removeAttribute("aria-current");
-  });
+  syncFilm();
 }
 
 function renderAll() {
@@ -401,7 +514,7 @@ function lastClear() {
   if (!state.pack || state.pack.error || !state.pack.history.length) return;
   stopPlay();
   state.note = "";
-  reveal(state.pack.history.length - 1);
+  revealLatest(state.token);
 }
 
 let revealToken = 0;
@@ -536,7 +649,20 @@ async function loadTerritory() {
   };
   state.dayIndex = state.pack.history.length - 1;
   renderAll();
-  reveal(state.dayIndex);
+  revealLatest(token);
+}
+
+// Abre en la foto más reciente que cubre el encuadre completo; si la última no lo cubre, retrocede.
+async function revealLatest(token) {
+  const history = state.pack.history;
+  for (let index = history.length - 1, tries = 0; index >= 0 && tries < 25; index -= 1, tries += 1) {
+    if (token !== state.token || state.playing) return;
+    if (await reveal(index)) return;
+  }
+  if (token === state.token) {
+    renderScene();
+    syncFilm();
+  }
 }
 
 document.getElementById("play").addEventListener("click", play);

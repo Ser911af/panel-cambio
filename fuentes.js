@@ -58,6 +58,39 @@ async function readPoint(itemId, lon, lat, source) {
   }
 }
 
+// Máscara de nubes de cada imagen, leída en los puntos del encuadre.
+// Landsat qa_pixel: bit 1 nube dilatada, bit 3 nube, bit 4 sombra de nube.
+// Sentinel-2 SCL: 3 sombra, 8 y 9 nube, 10 cirros.
+async function readMask(itemId, lon, lat, source) {
+  const collection = source === "landsat" ? "landsat-c2-l2" : "sentinel-2-l2a";
+  const asset = source === "landsat" ? "qa_pixel" : "SCL";
+  const url = "https://planetarycomputer.microsoft.com/api/data/v1/item/point/"
+    + lon.toFixed(5) + "," + lat.toFixed(5)
+    + "?collection=" + collection + "&item=" + encodeURIComponent(itemId) + "&assets=" + asset;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const payload = await response.json();
+    return payload.values ? payload.values[0] : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function maskIsCloud(value, source) {
+  if (value == null) return false;
+  if (source === "landsat") return (value & ((1 << 1) | (1 << 3) | (1 << 4))) !== 0;
+  return value === 3 || value === 8 || value === 9 || value === 10;
+}
+
+// Una nube es brillante en rojo, verde y azul a la vez. Landsat L2: reflectancia = DN * 0,0000275 - 0,2,
+// así que 18000 es ~0,30. Sentinel-2 visual es de 8 bits.
+function pixelIsBright(values, source) {
+  if (!Array.isArray(values) || values.length < 3) return false;
+  const floor = source === "landsat" ? 18000 : 200;
+  return values.slice(0, 3).every(function (value) { return value > floor; });
+}
+
 function pixelHasGround(values, source) {
   const floor = source === "landsat" ? 100 : 5;
   return Array.isArray(values) && values.some(function (value) { return value > floor; });
@@ -88,10 +121,15 @@ async function fitWindow(itemId, lon, lat, source, delta) {
   const reads = await Promise.all(windowSamples(lon, lat, delta).map(function (sample) {
     return readPoint(itemId, sample[0], sample[1], source);
   }));
-  if (reads.every(function (values) { return pixelHasGround(values, source); })) {
-    return windowBoxFor(lon, lat, delta);
-  }
-  return null;
+  if (!reads.every(function (values) { return pixelHasGround(values, source); })) return null;
+  if (reads.filter(function (values) { return pixelIsBright(values, source); }).length >= 2) return null;
+  // La nube de la escena entera puede ser baja y aun así tapar el encuadre: se mira la máscara aquí.
+  const masks = await Promise.all(windowSamples(lon, lat, delta).map(function (sample) {
+    return readMask(itemId, sample[0], sample[1], source);
+  }));
+  const cloudy = masks.filter(function (value) { return maskIsCloud(value, source); }).length;
+  if (cloudy >= 2) return null;
+  return windowBoxFor(lon, lat, delta);
 }
 
 async function searchCollection(collection, bbox, start, end) {
@@ -276,6 +314,8 @@ function rememberScene(best, feature, territory, source) {
   if (cloud == null || cloud >= CLEAR_MAX_CLOUD) return;
   const date = bogotaKey(feature.properties.datetime);
   if (source === "landsat" && landsat7Striped(feature, date)) return;
+  // Tier 2: la escena no se pudo ubicar bien, casi siempre por nube. No entra.
+  if (source === "landsat" && feature.properties["landsat:collection_category"] === "T2") return;
   const incoming = {
     date: date,
     itemId: feature.id,

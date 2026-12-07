@@ -3,38 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Panel de cambio</title>
+  <title>Panel de cambio · Cuatro décadas desde el satélite</title>
+  <meta name="description" content="Fotos satelitales gratuitas de Medellín, Riohacha y el Cerrejón desde 1984: Landsat y Sentinel-2 en una sola película, con la lluvia de cada día.">
+  <meta property="og:title" content="Panel de cambio · Cuatro décadas desde el satélite">
+  <meta property="og:description" content="Medellín, Riohacha y el Cerrejón desde 1984, foto a foto, con Landsat y Sentinel-2.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0c1411">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="panel.css?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@600;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="panel.css?v=7">
 </head>
 <body>
-  <header class="band">
-    <div class="frame top">
+  <header class="frame masthead">
+    <div class="brand">
       <p class="eyebrow">Panel de cambio</p>
-      <div class="top-row">
-        <div id="switch" class="switch" role="group" aria-label="Territorio"></div>
-        <div class="actions">
-          <button type="button" id="play">Reproducir</button>
-          <button type="button" id="last-clear">Último día claro</button>
+      <h1>Cuatro décadas desde el satélite</h1>
+    </div>
+    <div id="switch" class="switch" role="group" aria-label="Territorio"></div>
+  </header>
+
+  <main>
+    <section class="frame stage">
+      <div class="scene-wrap">
+        <div id="scene" class="scene"></div>
+        <div class="scene-bar">
+          <p id="lead" class="lead"></p>
+          <div class="actions">
+            <button type="button" id="play">Reproducir</button>
+            <button type="button" id="last-clear">Última foto</button>
+          </div>
         </div>
       </div>
-      <p id="lead" class="lead"></p>
-    </div>
-    <div class="frame stage">
-      <div id="scene" class="scene"></div>
       <aside id="reading" class="reading" aria-live="polite"></aside>
-    </div>
-    <div class="frame film-wrap">
-      <div id="film" class="film" role="group" aria-label="Imágenes del archivo"></div>
+    </section>
+
+    <section class="frame archive" aria-label="Archivo de fotos">
+      <div class="archive-head">
+        <h2>Archivo</h2>
+        <ul class="key">
+          <li><i class="swatch sentinel"></i>Sentinel-2 · 10 m · desde 2017</li>
+          <li><i class="swatch landsat"></i>Landsat · 30 m · desde 1984</li>
+        </ul>
+      </div>
+      <div id="film" class="film"></div>
       <p id="legend" class="legend"></p>
       <p id="warning" class="warning"></p>
-    </div>
-  </header>
-  <nav id="stations" class="frame stations" aria-label="Situación"></nav>
-  <script src="datos.js?v=2"></script>
-  <script src="fuentes.js?v=2"></script>
-  <script src="pagina.js?v=2"></script>
+    </section>
+
+    <section class="frame situations">
+      <h2>Qué mirar</h2>
+      <nav id="stations" class="stations" aria-label="Situación"></nav>
+    </section>
+  </main>
+
+  <footer class="frame foot">
+    <p>Imágenes: Landsat (USGS/NASA) y Sentinel-2 (Copernicus, ESA) vía Microsoft Planetary Computer. Lluvia y temperatura: Open-Meteo. La foto se mira, no se mide: la página no calcula hectáreas ni toneladas.</p>
+    <p>Hecho por <a href="https://sergioandreslopez.com">Sergio Andrés López</a> · <a href="https://github.com/Ser911af/panel-cambio">código</a></p>
+  </footer>
+
+  <script src="datos.js?v=7"></script>
+  <script src="fuentes.js?v=7"></script>
+  <script src="pagina.js?v=7"></script>
 </body>
 </html>
