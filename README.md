@@ -10,7 +10,7 @@ Junto a la foto va la lluvia y la temperatura del día (Open-Meteo) y, en la cos
 python -m http.server 8765
 ```
 
-Entra a http://127.0.0.1:8765. No hay build ni dependencias: es HTML, CSS y JavaScript que consultan servicios públicos desde el navegador (Microsoft Planetary Computer y Open-Meteo), sin claves.
+Entra a http://127.0.0.1:8765. En línea: https://panel.sergioandreslopez.com No hay build ni dependencias: es HTML, CSS y JavaScript que consultan servicios públicos desde el navegador (Microsoft Planetary Computer y Open-Meteo), sin claves.
 
 ## Territorios
 
@@ -20,9 +20,9 @@ Entra a http://127.0.0.1:8765. No hay build ni dependencias: es HTML, CSS y Java
 
 ## Cómo se usa
 
-- Toca un día de la franja de abajo, o usa las flechas del teclado.
+- Toca o arrastra sobre la línea de tiempo del archivo: cada marca es una foto en su fecha real. También funcionan las flechas del teclado.
 - **Reproducir** muestra la foto anterior a la izquierda y la siguiente a la derecha. La tarjeta de la derecha se queda quieta mientras corre y, al pausar, vuelve a la lectura de ese día.
-- **Último día claro** salta a la foto más reciente.
+- **Última foto** salta a la foto más reciente que cubre el encuadre sin nube.
 
 ## Qué fotos entran
 

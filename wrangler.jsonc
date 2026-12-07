@@ -1,0 +1,7 @@
+{
+  // Worker de solo archivos estáticos: Cloudflare sirve la carpeta tal cual, sin build.
+  "name": "panel-cambio",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "panel.sergioandreslopez.com", "custom_domain": true }]
+}
