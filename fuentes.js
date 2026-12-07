@@ -63,34 +63,33 @@ function pixelHasGround(values, source) {
   return Array.isArray(values) && values.some(function (value) { return value > floor; });
 }
 
-function windowSamples(lon, lat, delta, grid) {
-  if (!grid) {
-    return [
-      [lon - delta, lat - delta],
-      [lon + delta, lat - delta],
-      [lon - delta, lat + delta],
-      [lon + delta, lat + delta]
-    ];
-  }
-  const samples = [];
-  [-delta, 0, delta].forEach(function (dy) {
-    [-delta, 0, delta].forEach(function (dx) {
-      samples.push([lon + dx, lat + dy]);
-    });
-  });
-  return samples;
+// La vista previa sale a 1200x800: el encuadre es 3:2 para que la foto no se estire.
+const WINDOW_ASPECT = 1.5;
+
+function windowBoxFor(lon, lat, delta) {
+  const dx = delta * WINDOW_ASPECT;
+  return [lon - dx, lat - delta, lon + dx, lat + delta];
 }
 
-async function fitWindow(itemId, lon, lat, source, grid) {
-  const deltas = [0.06, 0.03, 0.015, 0.008];
-  for (let i = 0; i < deltas.length; i += 1) {
-    const delta = deltas[i];
-    const reads = await Promise.all(windowSamples(lon, lat, delta, grid).map(function (sample) {
-      return readPoint(itemId, sample[0], sample[1], source);
-    }));
-    if (reads.every(function (values) { return pixelHasGround(values, source); })) {
-      return [lon - delta, lat - delta, lon + delta, lat + delta];
-    }
+function windowSamples(lon, lat, delta) {
+  const box = windowBoxFor(lon, lat, delta);
+  return [
+    [box[0], box[1]],
+    [box[2], box[1]],
+    [box[0], box[3]],
+    [box[2], box[3]],
+    [lon, lat]
+  ];
+}
+
+// Un solo encuadre para todas las fotos: Antes y Después siempre muestran el mismo lugar.
+// Si una escena no cubre el encuadre completo, ese día se salta en vez de hacer zoom.
+async function fitWindow(itemId, lon, lat, source, delta) {
+  const reads = await Promise.all(windowSamples(lon, lat, delta).map(function (sample) {
+    return readPoint(itemId, sample[0], sample[1], source);
+  }));
+  if (reads.every(function (values) { return pixelHasGround(values, source); })) {
+    return windowBoxFor(lon, lat, delta);
   }
   return null;
 }
@@ -193,7 +192,7 @@ async function chooseScene(candidates, territory) {
   const ordered = candidates.slice().sort(function (a, b) { return a.cloud - b.cloud; });
   const clearOnes = ordered.filter(function (candidate) { return candidate.cloud < CLEAR_MAX_CLOUD; });
   for (let i = 0; i < clearOnes.length; i += 1) {
-    const windowBox = await fitWindow(clearOnes[i].feature.id, territory.lon, territory.lat, "sentinel", false);
+    const windowBox = await fitWindow(clearOnes[i].feature.id, territory.lon, territory.lat, "sentinel", territory.window);
     if (windowBox) {
       return {
         state: "clear",
@@ -265,11 +264,18 @@ function satelliteName(feature, source) {
   return match ? "Landsat " + match[1] : "Landsat";
 }
 
+// Landsat 7 perdió el corrector de líneas (SLC) el 31 de mayo de 2003: desde entonces
+// sus fotos traen franjas vacías en diagonal. No entran a la película.
+function landsat7Striped(feature, date) {
+  return /landsat-7/i.test(String(feature.properties.platform || "")) && date >= "2003-05-31";
+}
+
 function rememberScene(best, feature, territory, source) {
   if (!coversPoint(feature, territory.lon, territory.lat)) return;
   const cloud = feature.properties["eo:cloud_cover"];
   if (cloud == null || cloud >= CLEAR_MAX_CLOUD) return;
   const date = bogotaKey(feature.properties.datetime);
+  if (source === "landsat" && landsat7Striped(feature, date)) return;
   const incoming = {
     date: date,
     itemId: feature.id,

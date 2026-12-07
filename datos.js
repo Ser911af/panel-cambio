@@ -11,6 +11,7 @@ const territories = [
     lat: 11.5444,
     lon: -72.9072,
     bbox: [-73.15, 11.4, -72.7, 11.7],
+    window: 0.03, // medio lado del encuadre en grados (~6,5 km de lado), igual para todas las fotos
     marine: true,
     lead: "Costa seca, con menos nube que la montaña. Aquí se pueden seguir la orilla, el fuego y la vegetación rala. El mar aporta la ola de cada día. No es selva."
   },
@@ -21,6 +22,7 @@ const territories = [
     lat: 6.2442,
     lon: -75.5812,
     bbox: [-75.72, 6.09, -75.45, 6.48],
+    window: 0.03,
     marine: false,
     lead: "Valle estrecho, a unos 1.500 m, semanas enteras bajo nube. Lo que sí se sigue es la ladera, la lluvia sobre las quebradas y el suelo que se abre. No hay costa ni manglar."
   },
@@ -31,6 +33,7 @@ const territories = [
     lat: 11.033968,
     lon: -72.662926,
     bbox: [-72.9, 10.9, -72.45, 11.2],
+    window: 0.05, // ~11 km: entran los tajos y los botaderos
     marine: false,
     lead: "Tajo abierto de carbón en la cuenca del Ranchería, al sur de Riohacha. La foto muestra el hueco, los botaderos y el monte seco alrededor. No cuenta hectáreas ni toneladas."
   }

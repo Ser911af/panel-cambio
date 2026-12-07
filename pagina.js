@@ -314,7 +314,7 @@ function renderFilm() {
   const last = history[history.length - 1];
   legend.textContent = history.length + " imágenes entre el "
     + formatLong(first.date) + " y el " + formatLong(last.date)
-    + ". Sentinel-2 cuando hay foto de 10 m; Landsat en los demás días. Reproducir solo pasa por las que cubren el punto.";
+    + ". Sentinel-2 cuando hay foto de 10 m; Landsat en los demás días. Landsat 7 desde junio de 2003 no entra: una falla del satélite deja franjas vacías en sus fotos, por eso hay años con pocas imágenes. Todas las fotos usan el mismo encuadre.";
 }
 
 function renderStations() {
@@ -410,8 +410,7 @@ function ensurePreview(frame, territory) {
   if (frame.failed) return Promise.resolve(false);
   if (frame.preview && !state.broken[frame.preview]) return Promise.resolve(true);
   if (frame.pending) return frame.pending;
-  const grid = frame.satellite === "Landsat 7" && frame.date >= "2003-05-31";
-  frame.pending = fitWindow(frame.itemId, territory.lon, territory.lat, frame.source || "sentinel", grid).then(function (windowBox) {
+  frame.pending = fitWindow(frame.itemId, territory.lon, territory.lat, frame.source || "sentinel", territory.window).then(function (windowBox) {
     frame.pending = null;
     if (!windowBox) {
       frame.failed = true;
