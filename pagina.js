@@ -445,7 +445,7 @@ async function reveal(index, pairWithShown) {
   if (frame.failed) return false;
   if (!frame.preview || state.broken[frame.preview]) {
     const ok = await ensurePreview(frame, currentTerritory());
-    if (token !== revealToken) return false;
+    if (token !== revealToken || pack !== state.pack) return false;
     if (!ok) return false;
   }
   if (state.broken[frame.preview]) return false;
